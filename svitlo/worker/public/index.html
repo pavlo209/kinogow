@@ -72,12 +72,19 @@ code { font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace; background:var
 .final { margin:56px 0 0; padding:28px 20px; border-radius:24px; background:var(--accent); color:var(--on-accent); display:grid; gap:16px; }
 .final h2 { margin:0; } .final p { margin:0; opacity:.8; }
 .final .btn { background:var(--on-accent); color:#fff; justify-self:start; }
+.dev { display:grid; gap:16px; align-items:center; margin:24px 0 0; padding:20px; border-radius:24px; background:var(--surface); border:1px solid var(--line); }
+.dev .who { display:flex; gap:14px; align-items:center; }
+.dev .avatar { display:grid; place-items:center; flex:none; width:56px; height:56px; border-radius:18px; background:var(--ink); color:var(--bg); font:700 24px var(--display); }
+.dev h2 { font-size:clamp(20px,3vw,26px); margin:0 0 4px; }
+.dev p { margin:0; color:var(--muted); }
+.dev .btn { justify-self:start; background:var(--accent); color:var(--on-accent); }
 footer { color:var(--muted); font-size:13px; padding:32px 0 40px; }
 @media (min-width:860px) {
   .hero-grid { grid-template-columns:1.1fr .9fr; padding:56px 0 88px; }
   .features { grid-template-columns:repeat(3,1fr); }
   .steps { grid-template-columns:repeat(3,1fr); }
   .final { grid-template-columns:1fr auto; align-items:center; padding:36px; }
+  .dev { grid-template-columns:1fr auto; padding:24px 28px; }
 }
 @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
 @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(76,195,138,.6); } 70% { box-shadow:0 0 0 10px rgba(76,195,138,0); } 100% { box-shadow:0 0 0 0 rgba(76,195,138,0); } }
@@ -138,7 +145,14 @@ footer { color:var(--muted); font-size:13px; padding:32px 0 40px; }
     <div><h2>Світло за розкладом, а не навмання</h2><p>Безкоштовно. Волинська область.</p></div>
     <a class="btn" href="https://t.me/volunsvitlo_bot">Відкрити бота →</a>
   </div>
-  <footer>Дані: офіційний графік <a href="https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hrafik-vidkliuchen/page.php#move">Волиньобленерго</a>. Бот не пов’язаний з енергокомпанією.</footer>
+  <section class="dev" aria-label="Розробник">
+    <div class="who">
+      <span class="avatar" aria-hidden="true">П</span>
+      <div><h2>Потрібен такий бот для вашої справи?</h2><p>«Світло Волині» зробив Павло. Роблю під ключ Telegram-ботів, сайти, дашборди й автоматизацію.</p></div>
+    </div>
+    <a class="btn" href="https://t.me/shopoboom">✉️ Написати @shopoboom</a>
+  </section>
+  <footer>Зробив Павло · <a href="https://t.me/shopoboom">@shopoboom</a>. Дані: офіційний графік <a href="https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hrafik-vidkliuchen/page.php#move">Волиньобленерго</a>. Бот не пов’язаний з енергокомпанією.</footer>
 </main>
 </body>
 </html>

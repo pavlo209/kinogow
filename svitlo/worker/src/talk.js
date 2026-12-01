@@ -21,6 +21,7 @@ export function handleText(db, schedule, chatId, text, options = {}) {
   if (action === "list" || command === "/list") return addressList(ctx, false);
   if (action === "where") return reply(ctx, T.coverage(topCities(12), cityCount()));
   if (action === "site") return reply(ctx, T.SITE);
+  if (action === "dev" || command === "/dev") return { text: T.developerCard(), markup: T.developerKeyboard() };
   if (command === "/cancel") return cancel(ctx, false);
   if (command === "/remove") return removeLast(ctx);
   if (cleaned.startsWith("/")) return reply(ctx, T.HELP);

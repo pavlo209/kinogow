@@ -1,6 +1,9 @@
 // Тексти й клавіатури бота. HTML для parse_mode=HTML.
 
 export const BOT_LINK = "https://t.me/volunsvitlo_bot";
+
+// Хто зробив бота. Згадка є в меню, привітанні, допомозі й описі, але не в сповіщеннях про графік.
+export const DEVELOPER = { name: "Павло", username: "shopoboom", url: "https://t.me/shopoboom" };
 export const SITE_URL = "https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hrafik-vidkliuchen/page.php#move";
 
 export const MENU = {
@@ -10,6 +13,7 @@ export const MENU = {
   help: "❓ Допомога",
   site: "🌐 Офіційний графік",
   admin: "📊 Адмін-панель",
+  dev: "👨‍💻 Розробник",
 };
 
 // Підписи старих версій клавіатури теж працюють: вона в людей закріплена.
@@ -22,6 +26,7 @@ export const BUTTON_ALIASES = new Map([
   ["офіційний графік", "site"],
   ["сайт стеження", "site"],
   ["адмін-панель", "admin"],
+  ["розробник", "dev"],
 ]);
 
 export const COMMANDS = [
@@ -30,13 +35,14 @@ export const COMMANDS = [
   { command: "list", description: "Мої адреси й графік" },
   { command: "help", description: "Як користуватись" },
   { command: "cancel", description: "Скасувати введення" },
+  { command: "dev", description: "Хто зробив бота" },
 ];
 
 export function mainKeyboard(admin = false) {
   const keyboard = [
     [{ text: MENU.add }, { text: MENU.list }],
     [{ text: MENU.where }, { text: MENU.help }],
-    [{ text: MENU.site }],
+    [{ text: MENU.site }, { text: MENU.dev }],
   ];
   if (admin) keyboard.push([{ text: MENU.admin }]);
   return { keyboard, resize_keyboard: true, is_persistent: true, input_field_placeholder: "Луцьк, Волі, 44а" };
@@ -53,6 +59,8 @@ export function welcomeNew(name) {
     "• «що зараз»: є світло чи ні і скільки чекати",
     "• шкалу доби 🟩🟨🟥 для кожної адреси",
     "• стежити за кількома адресами: дім, робота, батьки",
+    "",
+    `<i>Бота зробив ${DEVELOPER.name}, @${DEVELOPER.username}</i>`,
     "",
     "Почнімо 👇",
   ].join("\n");
@@ -75,8 +83,37 @@ export const HELP = [
   "",
   "🟩 світло є · 🟨 частина години · 🟥 світла немає",
   "",
-  "Команди: /add · /list · /help · /cancel",
+  "Команди: /add · /list · /help · /cancel · /dev",
+  "",
+  `👨‍💻 Бота зробив ${DEVELOPER.name}, @${DEVELOPER.username}. Потрібен свій бот чи сайт? Пишіть.`,
 ].join("\n");
+
+export function developerCard() {
+  return [
+    "👨‍💻 <b>Про розробника</b>",
+    "",
+    `Бота «Світло Волині» зробив <b>${DEVELOPER.name}</b>.`,
+    "",
+    "Роблю під ключ:",
+    "🤖 Telegram-боти зі сповіщеннями й адмін-панеллю",
+    "🌐 сайти й лендінги",
+    "📊 дашборди та CRM для бізнесу",
+    "✨ автоматизацію й AI-помічників",
+    "",
+    "Є ідея чи задача? Напишіть, обговоримо 👇",
+    `@${DEVELOPER.username}`,
+  ].join("\n");
+}
+
+export function developerKeyboard() {
+  const share = `https://t.me/share/url?url=${encodeURIComponent(BOT_LINK)}&text=${encodeURIComponent("⚡ Графік відключень світла на Волині за вашою адресою")}`;
+  return {
+    inline_keyboard: [
+      [{ text: "✉️ Написати розробнику", url: DEVELOPER.url }],
+      [{ text: "📤 Поділитися ботом", url: share }],
+    ],
+  };
+}
 
 export function coverage(cities, total) {
   const extra = total > cities.length ? ` і ще ${total - cities.length}` : "";
@@ -179,5 +216,7 @@ export const BOT_DESCRIPTION = [
   "• кілька адрес: дім, робота, батьки",
   "",
   "Натисніть «Почати» і напишіть адресу: Луцьк, Волі, 44а",
+  "",
+  `Розробник: ${DEVELOPER.name}, @${DEVELOPER.username}`,
 ].join("\n");
 export const BOT_SHORT = "⚡ Графік відключень світла на Волині за вашою адресою. Пишу, щойно він зміниться.";
