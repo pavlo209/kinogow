@@ -155,3 +155,30 @@ test("sync walks addresses in batches", async () => {
   assert.equal(bot.phase, "");
   assert.ok(bot.store.metaGet("last_check"));
 });
+
+test("sync notifies a two-queue house only after a queue is chosen", async () => {
+  const { bot, calls } = await makeBot();
+  seedSchedule(bot, [["14:30", "18:00"]]);
+  const id = bot.store.savePlace("Луцьк", "Рівненська", "4", "10");
+  bot.startSync(false);
+  await bot.syncStep(NOW);
+  assert.equal(calls.filter((call) => call.method === "sendMessage").length, 0, "no queue chosen yet");
+  bot.store.setQueue(id, 5, 2);
+  bot.startSync(false);
+  await bot.syncStep(NOW);
+  const notices = calls.filter((call) => call.method === "sendMessage");
+  assert.equal(notices.length, 1);
+  assert.match(notices[0].payload.text, /5\.2/);
+  assert.deepEqual([bot.store.getAddress(id).queue, bot.store.getAddress(id).subqueue], [5, 2], "choice survives sync");
+});
+
+test("sync forgets a chosen queue the catalog no longer lists for the house", async () => {
+  const { bot, calls } = await makeBot();
+  seedSchedule(bot, [["14:30", "18:00"]]);
+  const id = bot.store.savePlace("Луцьк", "Рівненська", "4", "10");
+  bot.store.setQueue(id, 1, 1);
+  bot.startSync(false);
+  await bot.syncStep(NOW);
+  assert.equal(calls.filter((call) => call.method === "sendMessage").length, 0);
+  assert.equal(bot.store.getAddress(id).queue, 0);
+});

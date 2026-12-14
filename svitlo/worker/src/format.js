@@ -97,7 +97,7 @@ export function addressCard({ address, district = "", groups, today, tomorrow, n
   }
   lines.push("");
   if (single && [today, tomorrow].some((chart) => chart && safeRanges(chart, groups[0]).length)) lines.push(LEGEND);
-  lines.push(footer(address, clock));
+  lines.push(footer(address, clock, groups.length > 1));
   return lines.join("\n");
 }
 
@@ -171,8 +171,11 @@ function dayTitle(part, chart, clock) {
   return word.toLowerCase() === weekday ? `${word}, ${short}` : `${word}, ${short} · ${weekday}`;
 }
 
-function footer(address, clock) {
-  const notify = Number(address.muted) ? "🔕 Сповіщення вимкнені" : "🔔 Напишу, щойно графік зміниться";
+// Кілька черг без вибору: сповіщення ще не надсилаються, тож не обіцяємо їх.
+function footer(address, clock, unchosen = false) {
+  let notify = "🔔 Напишу, щойно графік зміниться";
+  if (Number(address.muted)) notify = "🔕 Сповіщення вимкнені";
+  else if (unchosen) notify = "🔕 Сповіщення почнуться, щойно оберете чергу";
   return `${notify}\n🕐 Оновлено о ${clockText(clock.minutes)}`;
 }
 

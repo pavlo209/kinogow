@@ -17,12 +17,50 @@ export function card(ctx, address, header = "") {
     tomorrow: ctx.schedule.tomorrow,
     now: ctx.now,
   });
-  return { text: header ? `${header}\n\n${text}` : text, markup: cardKeyboard(address) };
+  const body = needsChoice(address) ? `${text}\n\n${T.PICK_QUEUE}` : text;
+  return { text: header ? `${header}\n\n${body}` : body, markup: cardKeyboard(address) };
+}
+
+// Черги, які довідник дає для будинку. Їх кілька, коли будинок живиться двома лініями.
+export function queueOptions(address) {
+  return groupsFor(address.city, address.street, address.house).queues;
+}
+
+// Черга, яку людина обрала сама; null, якщо не обирала або її вже немає серед варіантів.
+export function chosenQueue(address, options = queueOptions(address)) {
+  const pair = [Number(address.queue), Number(address.subqueue)];
+  if (pair[0] <= 0) return null;
+  return options.some(([queue, subqueue]) => queue === pair[0] && subqueue === pair[1]) ? pair : null;
+}
+
+function needsChoice(address) {
+  const options = queueOptions(address);
+  return options.length > 1 && !chosenQueue(address, options);
+}
+
+export function queuePicker(address) {
+  const current = chosenQueue(address);
+  const rows = queueOptions(address).map(([queue, subqueue], index) => {
+    const mark = current && current[0] === queue && current[1] === subqueue ? "✅" : "⚡";
+    return { text: `${mark} ${queue}.${subqueue}`, callback_data: `q:${address.id}:${index}` };
+  });
+  return {
+    text: `⚡ <b>${esc(placeLine(address))}</b>\n\n${T.PICK_QUEUE}`,
+    markup: inline([...pairs(rows), [{ text: "↩️ Назад", callback_data: `open:${address.id}` }]]),
+  };
 }
 
 export function cardKeyboard(address) {
   const id = address.id;
+  const options = queueOptions(address);
+  const choice = [];
+  if (options.length > 1 && !chosenQueue(address, options)) {
+    choice.push(...pairs(options.map(([queue, subqueue], index) => ({ text: `⚡ ${queue}.${subqueue}`, callback_data: `q:${id}:${index}` }))));
+  } else if (options.length > 1) {
+    choice.push([{ text: "⚡ Змінити чергу", callback_data: `qs:${id}` }]);
+  }
   return inline([
+    ...choice,
     [
       { text: "🔄 Оновити", callback_data: `open:${id}` },
       { text: "✏️ Змінити", callback_data: `edit:${id}` },
@@ -96,8 +134,10 @@ export function liveStatus(ranges, minute) {
 }
 
 export function groupsOf(address) {
-  const hit = groupsFor(address.city, address.street, address.house);
-  if (hit.queues.length) return hit.queues;
+  const options = queueOptions(address);
+  const chosen = chosenQueue(address, options);
+  if (chosen) return [chosen];
+  if (options.length) return options;
   return Number(address.queue) > 0 ? [[Number(address.queue), Number(address.subqueue)]] : [];
 }
 

@@ -16,34 +16,28 @@ function say(text, options = {}) {
   return [].concat(handleText(db, SCHEDULE, "10", text, { now: NOW, ...options }));
 }
 
-const urls = (result) => (result.markup?.inline_keyboard ?? []).flat().map((button) => button.url).filter(Boolean);
-
 test("the developer is Павло, reachable at @shopoboom", () => {
   assert.equal(DEVELOPER.name, "Павло");
   assert.equal(DEVELOPER.username, "shopoboom");
   assert.equal(DEVELOPER.url, "https://t.me/shopoboom");
 });
 
-test("the menu has a developer button and /dev opens the same card", () => {
-  const labels = mainKeyboard(false).keyboard.flat().map((button) => button.text);
-  assert.ok(labels.includes("👨‍💻 Розробник"));
-  assert.equal(buttonAction("👨‍💻 Розробник"), "dev");
-  assert.ok(COMMANDS.some((item) => item.command === "dev"));
-  for (const input of ["👨‍💻 Розробник", "/dev"]) {
-    const [card] = say(input);
-    assert.match(card.text, /Павло/);
-    assert.match(card.text, /@shopoboom/);
-    assert.ok(urls(card).includes("https://t.me/shopoboom"), "button to write to the developer");
-    assert.ok(urls(card).some((url) => url.startsWith("https://t.me/share/url?")), "button to share the bot");
-  }
+test("the developer is mentioned only in the bot description and at the end of help", () => {
+  assert.equal(BOT_DESCRIPTION.split("\n").at(-1), "👨‍💻 Розробник: Павло (@shopoboom)");
+  assert.ok(BOT_DESCRIPTION.length <= 512, "Telegram limit for the bot description");
+  assert.equal(HELP.split("\n").at(-1), "👨‍💻 Розробник: Павло · @shopoboom");
 });
 
-test("welcome and help mention the developer once, softly", () => {
+test("no separate developer button, command or welcome line", () => {
+  const labels = mainKeyboard(false).keyboard.flat().map((button) => button.text);
+  assert.ok(!labels.some((label) => /Розробник/.test(label)));
+  assert.equal(buttonAction("👨‍💻 Розробник"), null);
+  assert.ok(!COMMANDS.some((item) => item.command === "dev"));
+  assert.doesNotMatch(HELP, /\/dev/);
   const [welcome] = say("/start", { user: { first_name: "Оля" } });
-  assert.match(welcome.text, /@shopoboom/);
-  assert.match(HELP, /@shopoboom/);
-  assert.match(BOT_DESCRIPTION, /@shopoboom/);
-  assert.ok(BOT_DESCRIPTION.length <= 512, "Telegram limit for the bot description");
+  assert.doesNotMatch(welcome.text, /shopoboom/);
+  const [reply] = say("/dev");
+  assert.doesNotMatch(reply.text, /Про розробника/);
 });
 
 test("schedule notices stay free of advertising", () => {

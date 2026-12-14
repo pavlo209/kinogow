@@ -3,7 +3,7 @@ import { back, onCity, onStreet, pickCity, pickStreet, saveHouse, startFlow, sub
 import { addressTitle, esc, placeLine } from "./format.js";
 import { cleanLine, parseAddressMessage, parseLooseAddress } from "./match.js";
 import * as T from "./texts.js";
-import { LABELS, MAX_ADDRESSES, addressList, card, inline, labelKeyboard, own, ownTarget, reply } from "./views.js";
+import { LABELS, MAX_ADDRESSES, addressList, card, inline, labelKeyboard, own, ownTarget, queueOptions, queuePicker, reply } from "./views.js";
 
 export { groupsFor } from "./catalog.js";
 export { mainKeyboard } from "./texts.js";
@@ -21,7 +21,6 @@ export function handleText(db, schedule, chatId, text, options = {}) {
   if (action === "list" || command === "/list") return addressList(ctx, false);
   if (action === "where") return reply(ctx, T.coverage(topCities(12), cityCount()));
   if (action === "site") return reply(ctx, T.SITE);
-  if (action === "dev" || command === "/dev") return { text: T.developerCard(), markup: T.developerKeyboard() };
   if (command === "/cancel") return cancel(ctx, false);
   if (command === "/remove") return removeLast(ctx);
   if (cleaned.startsWith("/")) return reply(ctx, T.HELP);
@@ -48,11 +47,19 @@ export function handleCallback(db, schedule, chatId, data, options = {}) {
   if (kind === "back") return back(ctx);
   if (kind === "pc") return pickCity(ctx, first);
   if (kind === "ps") return pickStreet(ctx, first, second);
-  const address = ["open", "show", "edit", "name", "lbl", "mute", "del", "delyes"].includes(kind) ? own(ctx, first) : null;
+  const address = ["open", "show", "edit", "name", "lbl", "mute", "del", "delyes", "q", "qs"].includes(kind) ? own(ctx, first) : null;
   if (!address) return kind === "open" || kind === "show" || first ? reply(ctx, T.GONE) : reply(ctx, T.STALE_BUTTON);
   if (kind === "open") return { ...card(ctx, address), edit: true, toast: "🔄 Оновлено" };
   if (kind === "show") return card(ctx, address);
   if (kind === "edit") return startFlow(ctx, Number(address.id), true);
+  if (kind === "qs") return { ...queuePicker(address), edit: true };
+  if (kind === "q") {
+    const pair = queueOptions(address)[Number(second)];
+    if (!/^\d+$/.test(second) || !pair) return { ...card(ctx, address), edit: true };
+    db.setQueue(address.id, pair[0], pair[1]);
+    db.remember(address.id, ctx.schedule);
+    return { ...card(ctx, db.getAddress(address.id)), edit: true, toast: `⚡ Обрано чергу ${pair[0]}.${pair[1]}` };
+  }
   if (kind === "name") {
     db.setDialog(chatId, "label", "", "", Number(address.id));
     return { text: T.labelPrompt(addressTitle(address)), markup: labelKeyboard(address), edit: true };

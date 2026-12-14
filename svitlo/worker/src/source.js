@@ -29,6 +29,12 @@ export function addDays(iso, days) {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
+// Дати графіків «на сьогодні» й «на завтра» за київським календарем.
+export function chartDates(now = new Date()) {
+  const today = kyivDate(now.toISOString());
+  return { today, tomorrow: addDays(today, 1) };
+}
+
 export function labelFromIso(iso) {
   const [year, month, day] = iso.split("-");
   return `${day}.${month}.${year}`;

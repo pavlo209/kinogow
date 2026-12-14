@@ -58,8 +58,11 @@ export function summarize({ users = [], addresses = [], now = new Date() }) {
     .sort((left, right) => right.addresses - left.addresses || left.city.localeCompare(right.city, "uk"));
 
   const daily = [];
+  // Дні рахуємо календарем: відняти 24 години в ніч переведення годинника — пропустити день.
+  const todayIso = kyivNow(now).iso;
   for (let back = 13; back >= 0; back -= 1) {
-    const iso = kyivNow(new Date(now.getTime() - back * DAY)).iso;
+    const [year, month, day] = todayIso.split("-").map(Number);
+    const iso = new Date(Date.UTC(year, month - 1, day - back)).toISOString().slice(0, 10);
     daily.push({ iso, label: `${iso.slice(8, 10)}.${iso.slice(5, 7)}`, count: 0 });
   }
   for (const person of people) {

@@ -3,12 +3,13 @@ import { adminDigest, renderAdmin, renderLocked, summarize } from "./admin.js";
 import { districtFor, groupsFor } from "./catalog.js";
 import { ChartDecoder, rangesFor, readPng } from "./decode.js";
 import { noticeText, unpublishedNotice } from "./format.js";
-import { addDays, imageUrl, kyivDate, labelFromIso, readOption } from "./source.js";
+import { chartDates, imageUrl, kyivDate, labelFromIso, readOption } from "./source.js";
 import { Store } from "./store.js";
 import { noticeKind, partState } from "./sync.js";
 import { handleCallback, handleText, isAdminRequest } from "./talk.js";
 import { createTelegram, deliver } from "./telegram.js";
 import * as T from "./texts.js";
+import { chosenQueue } from "./views.js";
 
 const CHUNK = 1536;
 // Скільки адрес перевіряти за один виклик alarm: вкладаємось у ліміт процесора й 30 повідомлень/с Telegram.
@@ -193,9 +194,12 @@ export class SvitloBot {
       }
       return;
     }
-    this.queue = [["today", todayImage, kyivDate(today.date), today.date || ""]];
+    // Дата графіка — сьогоднішній день у Києві. Позначка часу з сайту не годиться:
+    // там київський час із підписом UTC, і після 22:00 графік з'їжджав на день уперед.
+    const dates = chartDates();
+    this.queue = [["today", todayImage, dates.today, today.date || ""]];
     if (tomorrowImage) {
-      this.queue.push(["tomorrow", tomorrowImage, addDays(kyivDate(today.date), 1), tomorrow.date || ""]);
+      this.queue.push(["tomorrow", tomorrowImage, dates.tomorrow, tomorrow.date || ""]);
     } else {
       this.store.metaSet("tomorrow_image", "");
       this.store.metaSet("tomorrow_slots", "");
@@ -329,6 +333,9 @@ export class SvitloBot {
     if (!schedule.today) return 0;
     const hit = groupsFor(address.city, address.street, address.house);
     if (hit.queues.length === 1) this.store.setQueue(Number(address.id), hit.queues[0][0], hit.queues[0][1]);
+    else if (hit.queues.length > 1 && Number(address.queue) > 0 && !chosenQueue(address, hit.queues)) {
+      this.store.setQueue(Number(address.id), 0, 0);
+    }
     const fresh = this.store.getAddress(Number(address.id)) || address;
     if (Number(fresh.queue) <= 0 || Number(fresh.subqueue) <= 0) return 0;
     const user = fresh.chat_id ? this.store.getUser(fresh.chat_id) : null;
@@ -348,8 +355,14 @@ export class SvitloBot {
     }
     const state = partState(chart, address.queue, address.subqueue);
     if (!state) return 0;
-    const kind = noticeKind(this.store.getState(Number(address.id), part), state);
-    if (!kind) return 0;
+    const kind = noticeKind(this.previousState(Number(address.id), part, state), state);
+    if (!kind) {
+      // Збіглося з учорашнім «завтра» — запам'ятати як «сьогодні», інакше наступна перевірка надішле його.
+      if (this.store.getState(Number(address.id), part)?.signature !== state.signature) {
+        this.store.saveState(Number(address.id), part, state);
+      }
+      return 0;
+    }
     if (!silent && address.chat_id) {
       const outcome = await deliver(this.telegram, address.chat_id, {
         text: noticeText({ address, part, chart, kind, now }),
@@ -361,6 +374,15 @@ export class SvitloBot {
     }
     this.store.saveState(Number(address.id), part, state);
     return 0;
+  }
+
+  // Після півночі вчорашній «завтра» стає «сьогодні». Якщо цей день уже надсилали
+  // як «завтра», порівнюємо з ним: той самий графік не надсилаємо вдруге.
+  previousState(addressId, part, state) {
+    const previous = this.store.getState(addressId, part);
+    if (part !== "today" || previous?.schedule_date === state.schedule_date) return previous;
+    const ahead = this.store.getState(addressId, "tomorrow");
+    return ahead?.schedule_date === state.schedule_date ? ahead : previous;
   }
 
   schedule() {
