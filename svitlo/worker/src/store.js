@@ -246,14 +246,35 @@ export class Store {
     );
   }
 
+  // Повна копія бази: для переносу бота на інший сервер.
+  exportState() {
+    const all = (query) => this.sql.exec(query).toArray().map((row) => ({ ...row }));
+    return {
+      version: 2,
+      exported_at: new Date().toISOString(),
+      addresses: all("SELECT id, city, street, house, queue, subqueue, chat_id, created_at, label, muted FROM addresses ORDER BY id"),
+      states: all("SELECT address_id, part, signature, schedule_date, ranges_json, image_url FROM states ORDER BY address_id, part"),
+      dialogs: all("SELECT chat_id, step, city, street, target_id FROM dialogs ORDER BY chat_id"),
+      users: all("SELECT chat_id, first_name, last_name, username, language, first_seen, last_seen, actions, blocked FROM users ORDER BY chat_id"),
+      meta: all("SELECT key, value FROM meta ORDER BY key"),
+    };
+  }
+
+  // Старе тіло (лише addresses і states) замінює адреси й графіки.
+  // Повна копія з exportState (є users) замінює всю базу.
   importState(body) {
+    const full = Array.isArray(body.users);
     this.sql.exec("DELETE FROM states");
     this.sql.exec("DELETE FROM dialogs");
     this.sql.exec("DELETE FROM addresses");
+    if (full) {
+      this.sql.exec("DELETE FROM users");
+      this.sql.exec("DELETE FROM meta");
+    }
     for (const row of body.addresses || []) {
       this.sql.exec(
-        `INSERT INTO addresses (id, city, street, house, queue, subqueue, chat_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO addresses (id, city, street, house, queue, subqueue, chat_id, created_at, label, muted)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         Number(row.id),
         row.city || "",
         row.street || "",
@@ -262,6 +283,8 @@ export class Store {
         Number(row.subqueue) || 0,
         String(row.chat_id || ""),
         row.created_at || "",
+        String(row.label || ""),
+        Number(row.muted) ? 1 : 0,
       );
     }
     for (const row of body.states || []) {
@@ -276,8 +299,38 @@ export class Store {
         row.image_url || "",
       );
     }
+    const result = { ok: true, addresses: (body.addresses || []).length, states: (body.states || []).length };
+    if (full) {
+      for (const row of body.dialogs || []) {
+        this.sql.exec(
+          "INSERT INTO dialogs (chat_id, step, city, street, target_id) VALUES (?, ?, ?, ?, ?)",
+          String(row.chat_id),
+          String(row.step || ""),
+          String(row.city || ""),
+          String(row.street || ""),
+          Number(row.target_id) || 0,
+        );
+      }
+      for (const row of body.users) {
+        this.sql.exec(
+          `INSERT INTO users (chat_id, first_name, last_name, username, language, first_seen, last_seen, actions, blocked)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          String(row.chat_id),
+          String(row.first_name || ""),
+          String(row.last_name || ""),
+          String(row.username || ""),
+          String(row.language || ""),
+          String(row.first_seen || ""),
+          String(row.last_seen || ""),
+          Number(row.actions) || 0,
+          Number(row.blocked) ? 1 : 0,
+        );
+      }
+      for (const row of body.meta || []) this.metaSet(String(row.key), row.value);
+      Object.assign(result, { users: body.users.length, dialogs: (body.dialogs || []).length, meta: (body.meta || []).length });
+    }
     this.backfillUsers();
-    return { ok: true, addresses: (body.addresses || []).length, states: (body.states || []).length };
+    return result;
   }
 }
 

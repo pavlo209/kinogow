@@ -1,0 +1,31 @@
+[Unit]
+Description=Svitlo Volyni Telegram bot (@volunsvitlo_bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=svitlo
+Group=svitlo
+WorkingDirectory=/opt/svitlo-bot/app
+EnvironmentFile=/etc/svitlo-bot.env
+Environment=DATA_DIR=/var/lib/svitlo-bot
+Environment=NODE_ENV=production
+ExecStart=/opt/svitlo-bot/node/bin/node --disable-warning=ExperimentalWarning server/main.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+StateDirectory=svitlo-bot
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

@@ -37,6 +37,7 @@ export class SvitloBot {
     try {
       if (url.pathname === "/health") return Response.json(this.health());
       if (url.pathname === "/import") return Response.json(this.store.importState(await request.json()));
+      if (url.pathname === "/export") return Response.json(this.store.exportState());
       if (url.pathname === "/tick") {
         await this.tick();
         return Response.json(this.health());
