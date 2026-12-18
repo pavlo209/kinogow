@@ -13,7 +13,7 @@ tag = "v1"
 new_sqlite_classes = ["SvitloBot"]
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = []
 
 [assets]
 directory = "./public"

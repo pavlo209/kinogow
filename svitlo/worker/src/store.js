@@ -246,6 +246,30 @@ export class Store {
     );
   }
 
+  // Повна копія всіх таблиць — для перенесення бота на інший сервер.
+  exportAll() {
+    const tables = {};
+    for (const table of EXPORT_TABLES) tables[table] = this.sql.exec(`SELECT * FROM ${table}`).toArray();
+    return { ok: true, exportedAt: new Date().toISOString(), tables };
+  }
+
+  // Відновлює таблиці з exportAll() як є, рядок у рядок.
+  restoreAll(dump) {
+    for (const table of EXPORT_TABLES) {
+      const rows = dump?.tables?.[table];
+      if (!Array.isArray(rows)) throw new Error(`У копії немає таблиці ${table}`);
+      this.sql.exec(`DELETE FROM ${table}`);
+      for (const row of rows) {
+        const columns = Object.keys(row);
+        this.sql.exec(
+          `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+          ...columns.map((column) => row[column]),
+        );
+      }
+    }
+    return Object.fromEntries(EXPORT_TABLES.map((table) => [table, dump.tables[table].length]));
+  }
+
   importState(body) {
     this.sql.exec("DELETE FROM states");
     this.sql.exec("DELETE FROM dialogs");
@@ -280,6 +304,8 @@ export class Store {
     return { ok: true, addresses: (body.addresses || []).length, states: (body.states || []).length };
   }
 }
+
+const EXPORT_TABLES = ["users", "addresses", "dialogs", "states", "meta"];
 
 function placeKey(city, street, house) {
   return [city, street, house].map((part) => String(part ?? "").trim().toLowerCase()).join("|");

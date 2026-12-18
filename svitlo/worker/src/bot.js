@@ -28,7 +28,13 @@ export class SvitloBot {
     this.phase = "";
     this.syncCursor = 0;
     ctx.blockConcurrencyWhile(async () => {
-      this.store.migrate();
+      // Якщо база не дає писати (ліміт Cloudflare), читання й /export усе одно мають працювати.
+      try {
+        this.store.migrate();
+      } catch (error) {
+        this.migrateError = String(error?.message || error);
+        console.error("migrate:", this.migrateError);
+      }
     });
   }
 
@@ -37,6 +43,7 @@ export class SvitloBot {
     try {
       if (url.pathname === "/health") return Response.json(this.health());
       if (url.pathname === "/import") return Response.json(this.store.importState(await request.json()));
+      if (url.pathname === "/export") return Response.json(this.store.exportAll());
       if (url.pathname === "/tick") {
         await this.tick();
         return Response.json(this.health());
@@ -50,7 +57,11 @@ export class SvitloBot {
       if (url.pathname === "/admin/link") return Response.json({ url: adminLink(this.store, this.env.PUBLIC_URL) });
       return new Response("not found", { status: 404 });
     } catch (error) {
-      this.store.metaSet("last_error", String(error?.message || error));
+      try {
+        this.store.metaSet("last_error", String(error?.message || error));
+      } catch {
+        // База не приймає запис — головне віддати відповідь з причиною.
+      }
       return Response.json({ ok: false, error: String(error?.message || error) }, { status: 500 });
     }
   }
